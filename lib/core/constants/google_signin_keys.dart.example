@@ -1,0 +1,26 @@
+// Copia este archivo como "google_signin_keys.dart" (mismo directorio)
+// y pon ahí tu Web Client ID real de Google Cloud Console.
+//
+// CÓMO OBTENERLO — pasos exactos:
+// 1. Ve a Google Cloud Console → APIs & Services → Credentials.
+// 2. Crea DOS OAuth Client IDs (si no existen ya):
+//    a) Tipo "Web application" — este es el que va aquí abajo
+//       (googleWebClientId). Supabase lo necesita para validar el
+//       token en el servidor (flujo signInWithIdToken).
+//    b) Tipo "Android" — necesitas el nombre del paquete
+//       (com.travelmex.gdl) y la huella SHA-1 de tu certificado de
+//       firma (debug y/o release — el mismo comando keytool que usaste
+//       para la clave de Maps, ver key.properties.example).
+// 3. En el Dashboard de Supabase → Authentication → Providers → Google:
+//    actívalo y pega ahí el Client ID y Client Secret del cliente Web
+//    (el mismo que usas aquí abajo).
+// 4. secrets.properties, key.properties Y este archivo son las 3
+//    piezas de configuración externa que este proyecto necesita para
+//    estar completo — ninguna se puede generar desde el código.
+//
+// Sin este archivo configurado correctamente, el botón "Continuar con
+// Google" mostrará un error claro en pantalla (no rompe el resto de
+// la app — el login con correo/contraseña sigue funcionando igual).
+
+const String googleWebClientId =
+    'TU_WEB_CLIENT_ID.apps.googleusercontent.com';

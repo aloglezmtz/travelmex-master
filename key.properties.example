@@ -1,0 +1,23 @@
+# Copia este archivo como "key.properties" (mismo directorio, junto a
+# pubspec.yaml) DESPUÉS de generar tu keystore de producción.
+#
+# 1. Genera el keystore (una sola vez, guárdalo en un lugar seguro fuera
+#    del repositorio — si lo pierdes, no podrás actualizar la app en
+#    Play Store nunca más con el mismo listado):
+#
+#    keytool -genkey -v -keystore ~/travelmex-release.jks \
+#      -keyalg RSA -keysize 2048 -validity 10000 \
+#      -alias travelmex
+#
+# 2. Llena los valores reales aquí abajo (storeFile puede ser una ruta
+#    absoluta, ej: /home/tu-usuario/travelmex-release.jks).
+#
+# 3. NUNCA subas key.properties ni el archivo .jks a git (ya están en
+#    .gitignore). Guarda una copia de respaldo del .jks en un lugar
+#    seguro (ej. gestor de contraseñas, USB cifrado) — Google no puede
+#    recuperarlo por ti si lo pierdes.
+
+storePassword=TU_CONTRASEÑA_DEL_KEYSTORE
+keyPassword=TU_CONTRASEÑA_DE_LA_LLAVE
+keyAlias=travelmex
+storeFile=/ruta/absoluta/a/travelmex-release.jks

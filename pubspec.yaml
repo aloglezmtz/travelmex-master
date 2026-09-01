@@ -1,0 +1,67 @@
+name: travelmex
+description: "Aplicación de turismo TravelMex con Flutter y Supabase."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Conexión con Base de Datos
+  supabase_flutter: ^2.0.2
+
+  # Mapa real
+  google_maps_flutter: ^2.4.0
+  location: ^8.0.1
+
+  # Estética y Diseño
+  google_fonts: ^6.1.0
+  cached_network_image: ^3.3.0
+  flutter_svg: ^2.0.9
+  font_awesome_flutter: ^10.6.0
+
+  # Utilidades
+  intl: ^0.19.0
+  cupertino_icons: ^1.0.6
+
+  # Estado y Arquitectura
+  provider: ^6.1.1
+
+  # Fotos en reseñas
+  image_picker: ^1.1.2
+
+  # Login con Google
+  google_sign_in: ^6.2.1
+
+  # Direcciones reales hacia destinos (botón "Cómo llegar")
+  url_launcher: ^6.3.1
+
+  # Caché local / modo offline
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  # ios: false — el proyecto todavía no tiene target de iOS.
+  image_path: "assets/icons/app_icon.png"
+  min_sdk_android: 31
+  adaptive_icon_background: "#C62300" # TmColors.primary — ajústalo si cambia la paleta
+  adaptive_icon_foreground: "assets/icons/app_icon_foreground.png"
+
+flutter:
+  uses-material-design: true
+
+  # Configuración de imágenes locales
+  assets:
+    - assets/images/
+    - assets/icons/
+
