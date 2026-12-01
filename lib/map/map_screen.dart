@@ -6,6 +6,8 @@ import '../core/services/supabase_service.dart';
 import '../core/services/location_service.dart';
 import '../core/utils/distance.dart';
 import '../core/theme/app_theme.dart';
+import '../destination/details_screen.dart';
+import '../destination/add_destination_screen.dart';
 import '../shared/widgets/map_bottom_sheet.dart';
 import '../shared/widgets/error_view.dart';
 
@@ -30,8 +32,6 @@ class _MapScreenState extends State<MapScreen> {
   List<Destination> _allDestinations = [];
   List<tm.Category> _categories = [];
   final Map<String, double> _distanceByDestinationId = {};
-  double? _userLat;
-  double? _userLng;
 
   int? _selectedCategoryId; // null = "Todos"
   String _searchQuery = '';
@@ -39,6 +39,9 @@ class _MapScreenState extends State<MapScreen> {
   bool _isLoading = true;
   String? _error;
   GoogleMapController? _mapController;
+  // Punto azul de "tu ubicación": se activa solo cuando ya hay permiso
+  // (si se activa antes, Android lo ignora y nunca aparece).
+  bool _locationReady = false;
 
   // Center of Guadalajara, Jalisco.
   static const CameraPosition _initialCamera = CameraPosition(
@@ -71,10 +74,22 @@ class _MapScreenState extends State<MapScreen> {
       ]);
       _allDestinations = results[0] as List<Destination>;
       _categories = results[1] as List<tm.Category>;
+    } catch (e) {
+      _error = e.toString();
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+    // El mapa ya se muestra; las distancias se calculan sin bloquearlo
+    // (el GPS puede tardar o pedir permiso).
+    if (_error == null) _computeDistances();
+  }
 
-      final (lat, lng) = await _locationService.getCurrentLatLng();
-      _userLat = lat;
-      _userLng = lng;
+  Future<void> _computeDistances() async {
+    final (lat, lng) = await _locationService.getCurrentLatLng();
+    final granted = await _locationService.isPermissionGranted();
+    if (!mounted) return;
+    setState(() {
+      _locationReady = granted;
       for (final d in _allDestinations) {
         _distanceByDestinationId[d.id] = distanceKm(
           lat1: lat,
@@ -83,11 +98,7 @@ class _MapScreenState extends State<MapScreen> {
           lon2: d.longitude,
         );
       }
-    } catch (e) {
-      _error = e.toString();
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
+    });
   }
 
   /// Destinos visibles según el filtro de categoría y el texto de
@@ -141,7 +152,7 @@ class _MapScreenState extends State<MapScreen> {
           destination: destination,
           onViewDetails: () {
             Navigator.of(context).pop();
-            Navigator.of(context).pushNamed('/details', arguments: destination.id);
+            DetailsScreen.show(context, destination.id);
           },
         ),
       ),
@@ -160,8 +171,20 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _goToMyLocation() async {
     final (lat, lng) = await _locationService.getCurrentLatLng();
+    final granted = await _locationService.isPermissionGranted();
+    if (!mounted) return;
+    if (!granted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Activa el GPS y el permiso de ubicación de la app para verte en el mapa.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _locationReady = true);
     _mapController?.animateCamera(
-      CameraUpdate.newLatLngZoom(LatLng(lat, lng), 14),
+      CameraUpdate.newLatLngZoom(LatLng(lat, lng), 15),
     );
   }
 
@@ -192,7 +215,7 @@ class _MapScreenState extends State<MapScreen> {
                     GoogleMap(
                       initialCameraPosition: _initialCamera,
                       markers: _markers,
-                      myLocationEnabled: true,
+                      myLocationEnabled: _locationReady,
                       myLocationButtonEnabled: false,
                       zoomControlsEnabled: false,
                       onMapCreated: (controller) => _mapController = controller,
@@ -243,10 +266,25 @@ class _MapScreenState extends State<MapScreen> {
                     // Botón "mi ubicación"
                     Positioned(
                       right: 16,
-                      bottom: 220,
+                      bottom: 280,
                       child: _RoundIconButton(
                         icon: Icons.my_location,
                         onTap: _goToMyLocation,
+                      ),
+                    ),
+
+                    // Botón "agregar destino"
+                    Positioned(
+                      right: 16,
+                      bottom: 220,
+                      child: _RoundIconButton(
+                        icon: Icons.add_location_alt_outlined,
+                        onTap: () async {
+                          final added = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(builder: (_) => const AddDestinationScreen()),
+                          );
+                          if (added == true) _loadData();
+                        },
                       ),
                     ),
 

@@ -152,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: emailController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: InputDecoration(
@@ -183,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: passwordController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         obscureText: !showPassword,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: InputDecoration(
@@ -235,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       SizedBox(
                         height: 52,
                         child: ElevatedButton(
-                          onPressed: auth.isLoading
+                          onPressed: auth.isSubmitting
                               ? null
                               : () => _signIn(context),
                           style: ElevatedButton.styleFrom(
@@ -246,7 +246,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          child: auth.isLoading
+                          child: auth.isSubmitting
                               ? const SizedBox(
                             height: 20,
                             width: 20,
@@ -281,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: _SocialButton(
                               label: 'Google',
                               icon: 'G',
-                              onTap: auth.isLoading
+                              onTap: auth.isSubmitting
                                   ? null
                                   : () => _signInWithGoogle(context),
                             ),

@@ -14,9 +14,7 @@ class ReviewsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => ReviewsProvider(),
-      child: Scaffold(
+    return Scaffold(
         backgroundColor: TmColors.grey50,
         body: SafeArea(
           child: Consumer<ReviewsProvider>(
@@ -111,7 +109,6 @@ class ReviewsScreen extends StatelessWidget {
             },
           ),
         ),
-      ),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../shared/models/destination.dart';
 import '../shared/widgets/account_settings_sheet.dart';
 import '../favorites/favorites_provider.dart';
 import 'visits_provider.dart';
+import '../destination/details_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -155,7 +156,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   // Bio ✅ desde BD
                   Text(
-                    profile.bio ?? 'Sin biografía',
+                    (profile.bio?.trim().isNotEmpty ?? false) ? profile.bio! : 'Sin biografía',
                     style: const TextStyle(fontSize: 13, color: Color(0x99FFFFFF)),
                   ),
                   const SizedBox(height: 4),
@@ -167,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const Text('📍', style: TextStyle(fontSize: 12)),
                       const SizedBox(width: 4),
                       Text(
-                        profile.location ?? 'Sin ubicación',
+                        (profile.location?.trim().isNotEmpty ?? false) ? profile.location! : 'Sin ubicación',
                         style: const TextStyle(fontSize: 12, color: TmColors.accent),
                       ),
                     ],
@@ -409,8 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _destinationTile(BuildContext context, Destination destination) {
     return GestureDetector(
-      onTap: () => Navigator.of(context)
-          .pushNamed('/details', arguments: destination.id),
+      onTap: () => DetailsScreen.show(context, destination.id),
       child: Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(10),

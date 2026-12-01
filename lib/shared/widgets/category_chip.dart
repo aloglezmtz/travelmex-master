@@ -61,18 +61,28 @@ class CategoryChip extends StatelessWidget {
 
   IconData _getIconData(String iconName) {
     switch (iconName.toLowerCase()) {
-      case 'beach':
-        return Icons.beach_access;
-      case 'mountain':
-        return Icons.terrain;
-      case 'ruins':
-        return Icons.account_balance;
-      case 'cenote':
-        return Icons.pool;
-      case 'food':
+      case 'all':
+        return Icons.apps;
+      case 'ocio':
+        return Icons.celebration;
+      case 'cultura':
+        return Icons.theater_comedy;
+      case 'comida':
         return Icons.restaurant;
-      case 'city':
+      case 'centrico':
         return Icons.location_city;
+      case 'gastronomia':
+        return Icons.ramen_dining;
+      case 'aire_libre':
+        return Icons.park;
+      case 'cafe':
+        return Icons.local_cafe;
+      case 'underground':
+        return Icons.nightlife;
+      case 'bares':
+        return Icons.local_bar;
+      case 'compras':
+        return Icons.shopping_bag;
       default:
         return Icons.place;
     }

@@ -4,6 +4,7 @@ import 'search_provider.dart';
 import '../shared/widgets/travel_card.dart';
 import '../shared/widgets/map_bottom_sheet.dart';
 import '../shared/widgets/destination_map.dart';
+import '../destination/details_screen.dart';
 import '../shared/widgets/error_view.dart';
 import '../shared/widgets/empty_view.dart';
 import '../core/theme/app_theme.dart';
@@ -211,6 +212,6 @@ class _SearchScreenState extends State<SearchScreen>
   }
 
   void _navigateToDetails(String destinationId) {
-    Navigator.of(context).pushNamed('/details', arguments: destinationId);
+    DetailsScreen.show(context, destinationId);
   }
 }

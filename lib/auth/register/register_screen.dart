@@ -40,26 +40,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final email = emailController.text.trim();
     final password = passwordController.text.trim();
     final confirm = confirmPasswordController.text.trim();
+    final messenger = ScaffoldMessenger.of(context);
 
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
-      _showError('Por favor completa todos los campos');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Por favor completa todos los campos')),
+      );
       return;
     }
     if (password.length < 6) {
-      _showError('La contraseña debe tener al menos 6 caracteres');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres')),
+      );
       return;
     }
     if (password != confirm) {
-      _showError('Las contraseñas no coinciden');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Las contraseñas no coinciden')),
+      );
       return;
     }
     if (!acceptedTerms) {
-      _showError('Debes aceptar los términos y condiciones');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Debes aceptar los términos y condiciones')),
+      );
       return;
     }
 
     final auth = context.read<AuthProvider>();
-    final messenger = ScaffoldMessenger.of(context);
 
     final success = await auth.signUp(
       email: email,
@@ -67,8 +75,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       name: name,
     );
 
+    if (!mounted) return;
+
     if (success) {
-      if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(content: Text('¡Bienvenido a TravelMex!')),
       );
@@ -83,15 +92,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
       });
     } else {
-      if (!mounted) return;
-      _showError(auth.error ?? 'Error al registrarse');
+      messenger.showSnackBar(
+        SnackBar(content: Text(auth.error ?? 'Error al registrarse')),
+      );
     }
-  }
-
-  void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   Future<void> _signInWithGoogle(BuildContext context) async {
@@ -200,7 +204,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: nameController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: _fieldDecoration('Tu nombre'),
                       ),
@@ -210,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: emailController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         keyboardType: TextInputType.emailAddress,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: _fieldDecoration('correo@ejemplo.com'),
@@ -221,7 +225,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: passwordController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         obscureText: !showPassword,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: _fieldDecoration('Mín. 6 caracteres').copyWith(
@@ -237,7 +241,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: confirmPasswordController,
-                        enabled: !auth.isLoading,
+                        enabled: !auth.isSubmitting,
                         obscureText: !showConfirmPassword,
                         style: const TextStyle(fontSize: 14, color: text),
                         decoration: _fieldDecoration('Repite tu contraseña').copyWith(
@@ -255,7 +259,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           Checkbox(
                             value: acceptedTerms,
                             activeColor: primary,
-                            onChanged: auth.isLoading
+                            onChanged: auth.isSubmitting
                                 ? null
                                 : (val) => setState(() => acceptedTerms = val ?? false),
                           ),
@@ -276,7 +280,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       SizedBox(
                         height: 52,
                         child: ElevatedButton(
-                          onPressed: auth.isLoading
+                          onPressed: auth.isSubmitting
                               ? null
                               : () => _register(context),
                           style: ElevatedButton.styleFrom(
@@ -287,7 +291,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          child: auth.isLoading
+                          child: auth.isSubmitting
                               ? const SizedBox(
                             height: 20,
                             width: 20,
@@ -325,7 +329,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         children: [
                           Expanded(
                             child: OutlinedButton(
-                              onPressed: auth.isLoading
+                              onPressed: auth.isSubmitting
                                   ? null
                                   : () => _signInWithGoogle(context),
                               style: OutlinedButton.styleFrom(

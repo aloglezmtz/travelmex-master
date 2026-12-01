@@ -19,7 +19,8 @@ class _AppShellState extends State<AppShell> {
 
   // Tab order matches the prototype: Home / Map / Reviews / Profile.
   // (Search didn't disappear: it now lives as a search bar inside Home,
-  // just like in appPresentacion.html.)  final List<Widget> _screens = [
+  // just like in appPresentacion.html.)
+  final List<Widget> _screens = [
     const HomeScreen(),
     const MapScreen(),
     const ReviewsScreen(),

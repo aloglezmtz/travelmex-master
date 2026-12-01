@@ -8,15 +8,45 @@ import '../auth/auth_provider.dart';
 import 'details_provider.dart';
 import '../shared/widgets/review_card.dart';
 import '../shared/widgets/error_view.dart';
+import '../reviews/reviews_provider.dart';
 import '../shared/widgets/empty_view.dart';
 import '../core/theme/app_theme.dart';
 import '../shared/models/destination.dart';
 import '../favorites/favorites_provider.dart';
 import '../profile/visits_provider.dart';
 /// 📋 DetailsScreen
-/// Destination details with image gallery, reviews, and booking option
+/// Destination details shown as a bottom sheet overlay (drag handle +
+/// ✕ close button), matching the "sheet-place" pattern of
+/// appPresentacion.html — image, rating, description, reviews, and
+/// the "Cómo llegar" button, all inside a sheet that slides up from
+/// the bottom instead of a full-page navigation.
 class DetailsScreen extends StatefulWidget {
-  const DetailsScreen({super.key});
+  const DetailsScreen({super.key, this.scrollController});
+
+  /// Provided by the DraggableScrollableSheet that hosts this screen,
+  /// so dragging the sheet and scrolling its content are the same
+  /// gesture (like the HTML's overlay). Null when used as a full page
+  /// (kept for the named '/details' route, e.g. deep links).
+  final ScrollController? scrollController;
+
+  /// Opens the destination detail as a bottom sheet — the normal way
+  /// to reach this screen from Home, Search, Map, and Profile.
+  static Future<void> show(BuildContext context, String destinationId) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      routeSettings: RouteSettings(arguments: destinationId),
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.92,
+        minChildSize: 0.5,
+        maxChildSize: 0.98,
+        expand: false,
+        builder: (context, scrollController) =>
+            DetailsScreen(scrollController: scrollController),
+      ),
+    );
+  }
 
   @override
   State<DetailsScreen> createState() => _DetailsScreenState();
@@ -53,12 +83,16 @@ class _DetailsScreenState extends State<DetailsScreen> {
       child: Consumer<DetailsProvider>(
         builder: (context, provider, child) {
           _maybeRecordVisit(provider);
-          return Scaffold(
-            body: provider.isLoading
-                ? _buildLoadingView()
-                : provider.error != null
-                    ? _buildErrorView(provider)
-                    : _buildContent(provider),
+          return ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(TmRadius.xl)),
+            child: Scaffold(
+              backgroundColor: TmColors.white,
+              body: provider.isLoading
+                  ? _buildLoadingView()
+                  : provider.error != null
+                      ? _buildErrorView(provider)
+                      : _buildContent(provider),
+            ),
           );
         },
       ),
@@ -83,27 +117,50 @@ class _DetailsScreenState extends State<DetailsScreen> {
     final reviews = provider.reviews;
 
     return CustomScrollView(
+      controller: widget.scrollController,
       slivers: [
-        // Hero Image with Back Button
-        SliverAppBar(
-          expandedHeight: 300,
-          floating: false,
-          pinned: true,
-          backgroundColor: TmColors.white,
-          leading: IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Container(
-              padding: const EdgeInsets.all(8),
+        // Drag handle (solo visual, indica que se puede arrastrar la
+        // hoja como en el prototipo).
+        SliverToBoxAdapter(
+          child: Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 10, bottom: 4),
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
-                color: TmColors.white.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(TmRadius.lg),
-              ),
-              child: const Icon(
-                Icons.arrow_back,
-                color: TmColors.grey900,
+                color: TmColors.grey200,
+                borderRadius: BorderRadius.circular(TmRadius.full),
               ),
             ),
           ),
+        ),
+
+        // Hero Image with Close Button (✕)
+        SliverAppBar(
+          expandedHeight: 280,
+          floating: false,
+          pinned: true,
+          backgroundColor: TmColors.white,
+          automaticallyImplyLeading: false,
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12, top: 4),
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: TmColors.white.withValues(alpha: 0.9),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: TmColors.grey900,
+                  ),
+                ),
+              ),
+            ),
+          ],
           flexibleSpace: FlexibleSpaceBar(
             background: Hero(
               tag: 'destination_image_${destination.id}',
@@ -203,26 +260,17 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
                 const SizedBox(height: 16),
 
-                // Price / Entrada
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: destination.pricePerNight == 0
-                        ? TmColors.success.withValues(alpha: 0.12)
-                        : TmColors.primary.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(TmRadius.full),
-                  ),
-                  child: Text(
-                    destination.pricePerNight == 0
-                        ? 'Entrada gratuita'
-                        : '\$${destination.pricePerNight.toStringAsFixed(0)} entrada',
-                    style: TmTheme.light.textTheme.labelLarge?.copyWith(
-                      color: destination.pricePerNight == 0
-                          ? TmColors.success
-                          : TmColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                // 3 etiquetas tipo píldora — categoría / tag editorial / precio,
+                // igual que "🏛️ Historia · Patrimonio · Gratuito" del prototipo.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (provider.categoryName != null)
+                      _pillTag(provider.categoryName!),
+                    if (destination.tag != null) _pillTag(destination.tag!),
+                    _pillTag(destination.pricePerNight == 0 ? 'Gratuito' : 'De paga'),
+                  ],
                 ),
 
                 const SizedBox(height: 24),
@@ -324,6 +372,23 @@ class _DetailsScreenState extends State<DetailsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _pillTag(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: TmColors.grey100,
+        borderRadius: BorderRadius.circular(TmRadius.full),
+      ),
+      child: Text(
+        label,
+        style: TmTheme.light.textTheme.labelMedium?.copyWith(
+          color: TmColors.grey700,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
@@ -496,6 +561,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
                         if (success && context.mounted) {
                           Navigator.of(dialogContext).pop();
+                          context.read<ReviewsProvider>().refresh();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                                 content: Text('Reseña agregada exitosamente')),
@@ -504,7 +570,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text(
-                                    provider.error ?? 'Error al publicar la reseña')),
+                                    provider.submitError ?? 'Error al publicar la reseña')),
                           );
                         }
                       },

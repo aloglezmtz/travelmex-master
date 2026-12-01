@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../auth/auth_provider.dart';
+import '../../profile/edit_profile_screen.dart';
+import '../../profile/account_screens.dart';
 
 class AccountSettingsSheet extends StatelessWidget {
   final AuthProvider auth;
   const AccountSettingsSheet({super.key, required this.auth});
+
+  /// Cierra la hoja y abre la pantalla elegida.
+  void _go(BuildContext context, Widget screen) {
+    final nav = Navigator.of(context);
+    nav.pop();
+    nav.push(MaterialPageRoute(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,10 +66,7 @@ class AccountSettingsSheet extends StatelessWidget {
             color: const Color(0x1F35858E),
             titulo: 'Editar perfil',
             subtitulo: 'Foto, nombre, biografía',
-            onTap: () {
-              Navigator.pop(context);
-              // TODO: navegar a edit_profile_screen.dart
-            },
+            onTap: () => _go(context, const EditProfileScreen()),
           ),
           _itemMenu(
             context,
@@ -68,10 +74,7 @@ class AccountSettingsSheet extends StatelessWidget {
             color: const Color(0x267DA78C),
             titulo: 'Notificaciones',
             subtitulo: 'Alertas y avisos',
-            onTap: () {
-              Navigator.pop(context);
-              // TODO: navegar a notifications_screen.dart
-            },
+            onTap: () => _go(context, const NotificationsScreen()),
           ),
           _itemMenu(
             context,
@@ -79,10 +82,7 @@ class AccountSettingsSheet extends StatelessWidget {
             color: const Color(0x4DC2D099),
             titulo: 'Privacidad y seguridad',
             subtitulo: 'Contraseña, sesiones activas',
-            onTap: () {
-              Navigator.pop(context);
-              // TODO: navegar a privacy_screen.dart
-            },
+            onTap: () => _go(context, const PrivacyScreen()),
           ),
           _itemMenu(
             context,
@@ -90,10 +90,7 @@ class AccountSettingsSheet extends StatelessWidget {
             color: const Color(0x1F35858E),
             titulo: 'Idioma',
             subtitulo: 'Español (México)',
-            onTap: () {
-              Navigator.pop(context);
-              // TODO: navegar a language_screen.dart
-            },
+            onTap: () => _go(context, const LanguageScreen()),
           ),
 
           const Divider(height: 1, indent: 22, endIndent: 22),
@@ -108,10 +105,12 @@ class AccountSettingsSheet extends StatelessWidget {
             tituloColor: const Color(0xFF975BB0),
             onTap: () async {
               Navigator.pop(context);
+              // No navegamos a mano: AuthGate escucha a AuthProvider y
+              // muestra LoginScreen solo al cerrar sesión. Un
+              // pushReplacementNamed('/login') aquí reemplazaba AuthGate
+              // por un LoginScreen suelto, y al volver a entrar nada
+              // cambiaba de pantalla.
               await auth.signOut();
-              if (context.mounted) {
-                Navigator.of(context).pushReplacementNamed('/login');
-              }
             },
           ),
 

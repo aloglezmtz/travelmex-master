@@ -16,6 +16,7 @@ import 'search/search_provider.dart';
 import 'favorites/favorites_provider.dart';
 import 'profile/visits_provider.dart';
 import 'splash/splash_screen.dart';
+import 'reviews/reviews_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,6 +42,7 @@ class TravelMexApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => HomeProvider()),
         ChangeNotifierProvider(create: (_) => SearchProvider()),
+        ChangeNotifierProvider(create: (_) => ReviewsProvider()),
         // FavoritesProvider automatically syncs with whichever user
         // is currently active in AuthProvider (login/logout).
         ChangeNotifierProxyProvider<AuthProvider, FavoritesProvider>(
@@ -85,6 +87,7 @@ class TravelMexApp extends StatelessWidget {
             final destinationId = settings.arguments as String?;
             if (destinationId != null) {
               return MaterialPageRoute(
+                settings: settings, // ✅ sin esto, el destinationId se perdía
                 builder: (_) => const DetailsScreen(),
               );
             }

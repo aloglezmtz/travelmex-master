@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'home_provider.dart';
 import '../auth/auth_provider.dart';
 import '../search/search_screen.dart';
+import '../destination/details_screen.dart';
 import '../shared/widgets/travel_card.dart';
 import '../shared/widgets/category_chip.dart';
 import '../shared/widgets/shimmer_loading.dart';
@@ -391,7 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _navigateToDetails(String destinationId) {
-    Navigator.of(context).pushNamed('/details', arguments: destinationId);
+    DetailsScreen.show(context, destinationId);
   }
 }
 

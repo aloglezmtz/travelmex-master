@@ -1,0 +1,11 @@
+// Copia este archivo como "supabase_keys.dart" (misma carpeta) y pon los
+// valores de TU proyecto de Supabase (Dashboard → Project Settings → API).
+//
+// - supabase_keys.dart está en .gitignore: NO lo subas a git.
+// - Todo el equipo debe usar la MISMA URL y la MISMA llave, es decir,
+//   el mismo proyecto de Supabase.
+// - Los nombres de las constantes deben quedar exactamente así: main.dart
+//   importa supabaseUrl y supabasePublishableKey.
+
+const String supabaseUrl = 'https://TU-PROYECTO.supabase.co';
+const String supabasePublishableKey = 'sb_publishable_TU_LLAVE_PUBLICA';

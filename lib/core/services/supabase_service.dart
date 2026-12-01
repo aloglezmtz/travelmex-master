@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../shared/models/category.dart';
+import '../../shared/models/category.dart' as tm;
 import '../../shared/models/destination.dart';
 import '../../shared/models/review.dart';
 import '../../shared/models/user_profile.dart';
@@ -20,11 +20,11 @@ class SupabaseService {
   /// 📂 Categories Operations
 
   /// Fetch all categories
-  Future<List<Category>> fetchCategories() async {
+  Future<List<tm.Category>> fetchCategories() async {
     try {
       final response = await _client.from('categories').select().order('name');
 
-      return response.map((json) => Category.fromMap(json)).toList();
+      return response.map((json) => tm.Category.fromMap(json)).toList();
     } catch (e) {
       throw Exception('Failed to fetch categories: $e');
     }
@@ -243,6 +243,27 @@ class SupabaseService {
     }
   }
 
+  /// Sube la foto de perfil al bucket "reviews" (carpeta del usuario, que
+  /// ya tiene política) y devuelve la URL pública.
+  Future<String> uploadAvatar({
+    required String userId,
+    required Uint8List bytes,
+    String extension = 'jpg',
+  }) async {
+    try {
+      final ext = extension.toLowerCase() == 'jpg' ? 'jpeg' : extension.toLowerCase();
+      final path = '$userId/avatar_${DateTime.now().millisecondsSinceEpoch}.$extension';
+      await _client.storage.from('reviews').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(contentType: 'image/$ext', upsert: true),
+          );
+      return _client.storage.from('reviews').getPublicUrl(path);
+    } catch (e) {
+      throw Exception('Failed to upload avatar: $e');
+    }
+  }
+
   /// ❤️ Favorites Operations
 
   /// Fetch the set of destination IDs the user has marked as favorite.
@@ -447,10 +468,12 @@ class SupabaseService {
           .from('profiles')
           .upsert({
         'id': userId,
-        'name': name,
-        'avatar_url': avatarUrl,
-        'bio': bio,           // ✅
-        'location': location, // ✅
+        // Solo se envían los campos recibidos: antes un null borraba
+        // la biografía, ubicación o foto ya guardadas.
+        if (name != null) 'name': name,
+        if (avatarUrl != null) 'avatar_url': avatarUrl,
+        if (bio != null) 'bio': bio,
+        if (location != null) 'location': location,
       }, onConflict: 'id')
           .select()
           .maybeSingle();
@@ -531,6 +554,74 @@ class SupabaseService {
     } catch (e) {
       if (_isMissingTable(e, 'visits')) return 0;
       throw Exception('Failed to fetch visit count: $e');
+    }
+  }
+
+  /// 📍 Add Destination
+  /// Permite a cualquier usuario autenticado dar de alta un destino
+  /// nuevo desde la app (pantalla "Agregar destino"), en vez de tener
+  /// que escribir SQL a mano en Supabase. Requiere la migración
+  /// sql/migration_agregar_destinos.sql (política INSERT + columna
+  /// created_by).
+  Future<Destination> addDestination({
+    required String name,
+    required String description,
+    required String location,
+    required int categoryId,
+    required double latitude,
+    required double longitude,
+    required String imageUrl,
+    required double price,
+    required String createdByUserId,
+  }) async {
+    try {
+      final response = await _client
+          .from('destinations')
+          .insert({
+            'name': name,
+            'description': description,
+            'location': location,
+            'category_id': categoryId,
+            'latitude': latitude,
+            'longitude': longitude,
+            'image_url': imageUrl,
+            'price_per_night': price,
+            'is_featured': false,
+            'created_by': createdByUserId,
+          })
+          .select()
+          .single();
+
+      return Destination.fromMap(response);
+    } catch (e) {
+      throw Exception('Failed to add destination: $e');
+    }
+  }
+
+  /// Reutiliza el mismo bucket "reviews" para las fotos de portada de
+  /// destinos agregados desde la app (evita crear un bucket adicional
+  /// solo para esto).
+  Future<String> uploadDestinationImage({
+    required String userId,
+    required Uint8List bytes,
+    String extension = 'jpg',
+  }) async {
+    try {
+      final fileName = 'destination_${DateTime.now().millisecondsSinceEpoch}.$extension';
+      final path = '$userId/$fileName';
+
+      await _client.storage.from('reviews').uploadBinary(
+            path,
+            bytes,
+            fileOptions: FileOptions(
+              contentType: 'image/$extension',
+              upsert: true,
+            ),
+          );
+
+      return _client.storage.from('reviews').getPublicUrl(path);
+    } catch (e) {
+      throw Exception('Failed to upload destination image: $e');
     }
   }
 }
