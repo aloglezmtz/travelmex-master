@@ -33,9 +33,6 @@ dependencies:
   # Fotos en reseñas
   image_picker: ^1.1.2
 
-  # Login con Google
-  google_sign_in: ^6.2.1
-
   # Direcciones reales hacia destinos (botón "Cómo llegar")
   url_launcher: ^6.3.1
 

@@ -47,7 +47,6 @@ app.*.map.json
 #lib
 lib/core/constants/supabase_keys.dart
 lib/core/constants/google_maps_keys.dart
-lib/core/constants/google_signin_keys.dart
 lib/constantes/claves_supabase.dart
 lib/utilidades/configuracion_google_maps.dart
 

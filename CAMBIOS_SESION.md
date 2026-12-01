@@ -607,3 +607,172 @@ descripción; en la app sigue siendo una pantalla completa de navegación
 normal. Funciona igual (mismo contenido, mismo botón "Cómo llegar"),
 pero no es una réplica visual exacta. Si quieres ese ajuste puntual,
 lo puedo hacer como siguiente paso.
+
+---
+
+# BLOQUE 6 — Detalle como hoja inferior, Google sin huella, nueva taxonomía y destinos investigados
+
+## 1. Detalle de destino: ahora sí es una hoja inferior (✕) como el HTML
+- `DetailsScreen.show(context, id)` (nuevo método estático) reemplaza
+  todos los `pushNamed('/details', ...)` — se abre con
+  `showModalBottomSheet` + `DraggableScrollableSheet`, con esquinas
+  redondeadas, drag handle, y botón ✕ en vez de flecha "atrás".
+- Se agregó la fila de 3 etiquetas tipo píldora (categoría / tag
+  editorial / gratis-de paga) que el HTML muestra y antes no existía
+  en el detalle — quité el badge de precio duplicado que sobraba.
+- `DetailsProvider` ahora también carga el nombre de la categoría
+  (antes solo tenía el `categoryId` numérico).
+- Actualicé las 4 pantallas que navegan al detalle: Home, Búsqueda,
+  Mapa y Perfil.
+
+## 2. Google Sign-In sin huella SHA-1
+Cambié de la librería nativa `google_sign_in` (requiere SHA-1 +
+OAuth Client tipo Android) al flujo de **Supabase por navegador**
+(`signInWithOAuth`), que solo necesita **un** Client ID tipo "Web
+application" pegado directo en Supabase — sin huella, sin cliente
+Android.
+- `AuthProvider`: se quitó `signInWithIdToken`/`google_sign_in`; ahora
+  usa `_auth.signInWithOAuth(OAuthProvider.google, redirectTo: ...)`.
+- **Se agregó un `onAuthStateChange` listener que antes no existía** —
+  sin él, la app nunca se habría enterado de que el login por
+  navegador terminó (el resultado llega vía deep link, no como
+  retorno directo de una función).
+- `AndroidManifest.xml`: nuevo `intent-filter` con
+  `android:scheme="com.travelmex.gdl"` para el redirect de vuelta.
+- `pubspec.yaml`: se quitó `google_sign_in` (ya no se usa).
+
+### Respuesta directa a tu pregunta: ¿qué proveedor activar?
+**Supabase.** Dashboard → Authentication → Providers → Google. Ahí
+pegas el Client ID + Secret de un ÚNICO OAuth Client tipo "Web
+application" que creas en Google Cloud Console (APIs & Services →
+Credentials). No necesitas crear un cliente tipo "Android" ni obtener
+ninguna huella — eso solo aplicaba al enfoque anterior (nativo), que ya
+no se usa.
+
+## 3. Nueva taxonomía de categorías (10 categorías)
+`sql/migration_taxonomia_categorias.sql` (nueva). Interpretación de tu
+lista — revísala, son solo renames, corregir es trivial:
+
+| Categoría nueva | Viene de | Nota |
+|---|---|---|
+| Ocio | Montaña | |
+| Cultura | Ruinas/Monumento | Reutiliza la categoría "Cultura" que ya existía (mismo ID) |
+| Comida | (sin cambio) | |
+| Centrico | Ciudades | |
+| Gastronomía | Comida/Bohemio | Reutiliza la "Gastronomía" que ya existía (mismo ID) |
+| Aire libre | Playas (se quitó) | |
+| Cafés | "breakcoffe" | Interpretación mía — corrígeme si no era esto |
+| Underground | (nueva) | Bares alternativos y raves |
+| Antros y bares | Fiesta | |
+| Plazas y lugares de compras | Shopping | |
+
+**Bug real que encontré de paso:** la función que traduce `icon_name`
+a íconos (`category_chip.dart`) seguía con nombres en inglés de la
+taxonomía original del proyecto (`'beach'`, `'mountain'`...) — nunca
+coincidía con lo que yo mismo guardé en una migración anterior
+(`'account_balance'`, `'park'`...), así que **todos los chips de
+categoría mostraban el ícono genérico por defecto** desde esa sesión.
+Ya está corregido y alineado con los nuevos `icon_name`.
+
+**Los 10 destinos existentes se reasignaron** a la categoría nueva más
+cercana (ver comentarios dentro de la migración SQL para el detalle
+lugar por lugar) — tu lista no incluía equivalente directo para
+"Historia", "Naturaleza" ni "Artesanía", así que usé mi criterio.
+
+## 4. Destinos reales investigados en internet (búsquedas de hoy)
+`sql/migration_destinos_populares.sql` (nueva) — 5 lugares con
+reconocimiento verificable, no inventados:
+
+| Lugar | Categoría | Por qué | Fuente |
+|---|---|---|---|
+| Estadio Akron | Ocio | Sede de Chivas, ha recibido a Paul McCartney, The Weeknd, Bruno Mars | Wikipedia |
+| Xokol | Gastronomía | Estrella Michelin 2026, premio San Pellegrino Young Chef | Wikipedia |
+| El Gallo Altanero | Underground | Top bares de Norteamérica, speakeasy de tequila/mezcal | The World's 50 Best, Apple Maps |
+| El Terrible Juan Café | Cafés | Única cafetería tapatía en el ranking mundial "100 Best Coffee Shops" 2026 | Grupo Milenio |
+| Andares | Plazas y lugares de compras | El mall de lujo más conocido del área metropolitana | Wikipedia |
+
+Coordenadas exactas de Apple Maps/Wikipedia donde fue posible; la de
+El Terrible Juan Café quedó marcada como aproximada (no encontré la
+dirección exacta de esa sucursal específica — verifícala antes de
+usarla para navegación).
+
+**Categorías que siguen sin ningún destino:** "Comida" (casual/
+callejera — birria, tacos) y "Antros y bares" (discoteca clásica). No
+quise inventar coordenadas sin verificar — avísame si quieres que
+investigue una segunda tanda específica para esas dos.
+
+## Sobre tu pregunta de analítica de tendencias (Uber/DiDi-style)
+Quedó pendiente de una respuesta anterior en esta sesión: la API de
+Google Places **no expone oficialmente** los datos de "horas
+populares" que ves en la app de Google Maps — no es un endpoint
+público, y scrapearlo viola sus términos de servicio. La alternativa
+legítima y ya disponible sin gastar en APIs externas: un score de
+"tendencia" propio, combinando datos que TravelMex ya genera
+(`rating_avg`, conteo de reseñas, favoritos, visitas recientes). Si
+quieres, lo implemento como el siguiente bloque — es una consulta SQL
++ una sección "Tendencia" en Home, no requiere ninguna API nueva.
+
+## ⚠️ Orden correcto para aplicar TODAS las migraciones desde cero
+Dado que ya son 9 archivos, aquí el orden exacto:
+1. `schema_limpio.sql` (solo la primera vez, DB vacía)
+2. `migration_favoritos_fotos.sql`
+3. `migration_privacidad.sql`
+4. `migration_destinos_reales.sql`
+5. `migration_tags.sql`
+6. `migration_visitas.sql`
+7. `migration_mas_destinos.sql`
+8. `migration_agregar_destinos.sql`
+9. `migration_taxonomia_categorias.sql`
+10. `migration_destinos_populares.sql`
+
+Si ya habías aplicado las migraciones 1-8 de sesiones anteriores, solo
+te faltan aplicar la 9 y la 10 (las de este bloque).
+
+## Pasos que TÚ debes ejecutar (bloque 6)
+1. Aplicar `migration_taxonomia_categorias.sql` y
+   `migration_destinos_populares.sql` en ese orden.
+2. **Configurar Google Sign-In en Supabase** (ver sección 2 arriba) —
+   ya no necesitas nada de huella ni Google Sign-In SDK.
+3. `flutter pub get` (se quitó `google_sign_in`, revisa que no queden
+   referencias colgando si tenías caché de paquetes).
+4. `flutter analyze` — este bloque tocó el flujo de auth y el detalle
+   de destino a fondo, corre el análisis antes de dar por cerrado.
+5. Revisa la tabla de reasignación de categorías (sección 3) y la
+   interpretación de "breakcoffe" — corrígeme si algo no quedó como
+   querías, son cambios triviales de ajustar.
+
+
+---
+
+# BLOQUE 7 — Pruebas de base de datos y consolidación (Sprint III)
+
+## Qué se hizo
+- Se escribió `sql/tests/db_verify.py`: levanta un PostgreSQL 16 local, emula lo mínimo de Supabase
+  (roles anon/authenticated, `auth.uid()`, `storage.*`), aplica `schema_limpio.sql` y las migraciones
+  en orden, y ejecuta pruebas de estructura, datos y RLS.
+- Resultado antes de la corrección: **28 de 38 pruebas aprobadas**. Después de aplicar
+  `migration_endurecimiento.sql`: **39 de 39** (incluye comprobar que la migración se puede volver a ejecutar).
+- Se agregaron pruebas unitarias de Dart (`test/distance_test.dart`, `test/models_test.dart`, 18 pruebas).
+  Están escritas y revisadas en sintaxis; falta ejecutarlas con `flutter test`.
+
+## Hallazgos corregidos en `migration_endurecimiento.sql`
+1. **El promedio de calificación nunca se actualizaba con reseñas de usuarios.** El trigger corría con los
+   permisos de quien publica y `destinations` solo tiene política de lectura, así que su UPDATE no
+   afectaba ninguna fila. Ahora el trigger es `SECURITY DEFINER`.
+2. **No existía contador de reseñas.** Se agregó `destinations.review_count`, mantenido por el mismo trigger.
+3. **Cualquier usuario podía dar de alta destinos destacados, con etiqueta, con promedio inventado o a nombre
+   de otro.** La política ahora exige `created_by = auth.uid()`, sin destacar, sin etiqueta y sin calificaciones.
+4. **Los 5 destinos de ejemplo de `schema_limpio.sql` nunca se retiraron.** Dejaban "Teatro Degollado" y
+   "Mercado San Juan de Dios" duplicados y a "Lago de Chapala" fuera del área metropolitana. Se eliminan
+   junto con las categorías viejas sin uso.
+
+## Otras correcciones
+- `lib/shared/app_shell.dart`: la declaración de `_screens` había quedado dentro de un comentario por una
+  edición mía y no compilaba. Corregido; además se revisó la sintaxis de los 44 archivos Dart con un
+  analizador (0 errores).
+- Se quitó `sql/schema.sql` (contenía un mensaje de error pegado, no SQL).
+- Se agregó `README.md` y `lib/core/constants/supabase_keys.dart.example`.
+
+## Pendiente de verificar por el equipo
+Compilar y correr en Android, aplicar las migraciones en el proyecto de Supabase compartido (en este
+orden, ahora 10) y ejecutar `flutter test`.
